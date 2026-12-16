@@ -6,10 +6,10 @@ description: >
   launches. Plan the visitor journey, page grammar, emotional peak, and bespoke
   signature move. Create dimensional heroes with independent visual planes,
   restrained motion, and separate mobile composition. Use supplied photos and
-  footage or generate photoreal stills, RGBA cutouts, scrubbable clips, and
-  interactive 3D WebGL stages locally via TeneT GPU tools (`gen-image`,
-  `gen-video`) and **Three.js**, write semantic HTML, and verify desktop,
-  mobile, and reduced-motion scroll states visually with Playwright.
+  footage or generate photoreal stills, RGBA cutouts, and interactive 3D WebGL
+  stages locally via TeneT GPU batch generation (`generate_images` / `gen-image`)
+  and **Three.js**, write semantic HTML, and verify desktop, mobile, and
+  reduced-motion scroll states visually with Playwright.
   Use for "scrollcraft", "scroll craft", "tenet-scroll-craft", "layered hero",
   "premium hero", "cinematic hero", "scrollytelling", "scroll animation site",
   "Apple-style landing page", "3D scroll world", "interactive landing page",
@@ -199,11 +199,13 @@ project root pointing at it and nothing moves.
 
 1. **100% local generation (no cloud keys, no per-call credits):** when generating
    assets instead of using user-supplied photos/footage, confirm tools with
-   `node <skill>/scripts/tenet-media.mjs probe`. Stills/cutouts run locally via
-   `~/.local/bin/gen-image`, camera clips via `~/.local/bin/gen-video`, and
-   interactive 3D scenes/models via **Three.js (WebGL)**. Never invoke Sand3D
-   or Blender MCP. Building from the user's own photos and footage remains a
-   first-class route.
+   `node <skill>/scripts/tenet-media.mjs probe`. In TeneT Studio, `tenet-scroll-craft`
+   belongs to **`@arte`** (who has `image`, `tts`, `shell`, `skills`, `vision`), and
+   ALL stills/cutouts MUST be generated in **ONE single batch** via
+   `generate_images({ items: [...] })` (or `tenet-media.mjs batch` / `gen-image --batch -`),
+   never 1 by 1. **GPU video generation (`gen-video`) has been removed** — use layered
+   photographic heroes, `--transparent` RGBA cutouts, and interactive **Three.js (WebGL)**
+   stages (only encode `.mp4` scrub clips with `encode.sh` if the user supplied their own footage). Building from the user's own photos and footage remains a first-class route.
 2. **A brand kit if one exists** (colours, logo, type, existing product shots). If
    the brand has a folder in this project, read it before generating anything, and
    obey its hard rules. A brand that forbids invented numbers means no stat
@@ -315,28 +317,24 @@ Checks before you build:
 - The act count and total length do not land in the 6-to-7 acts at 13.6-13.8vh
   band that all four prior builds hit. That band is a fingerprint dimension now.
 
-## Step 3: Generate the assets locally
+## Step 3: Generate the assets locally (SINGLE GPU BATCH)
 
 Pipeline guide, prompt scaffolds, and encoding notes: [references/assets.md](references/assets.md).
-Use `scripts/tenet-media.mjs` (local TeneT GPU binaries — run one heavy GPU job
-at a time in foreground, never background/parallel GPU commands). When running
-inside a multi-agent TeneT team, respect specialist permissions cleanly:
-- **`@arte` (`image` permission):** writes/generates stills & RGBA cutouts via `tenet-media.mjs still`/`batch` or `~/.local/bin/gen-image`, inspects with `view_image`.
-- **`@video` (`video` permission):** generates camera shots via `tenet-media.mjs shot` or `~/.local/bin/gen-video --audio none`, encodes scrub clips via `bash <skill>/scripts/encode.sh`, inspects frames with `view_image`.
-- **`@dev` (`shell` permission):** integrates those generated assets into HTML/CSS/JS (+ Three.js if requested), runs `shoot.mjs` and `serve.mjs --lan`. NEVER fabricate requested photos or camera-move clips via Python/Pillow/Canvas scripts.
+In TeneT Studio, **`@arte` owns `tenet-scroll-craft`** end-to-end (`image`, `shell`, `tts`, `skills`, `vision`).
+**CRITICAL GPU RULE:** Generating images stops the LLM engine on the GPU (~30s).
+Consolidate ALL stills and `--transparent` RGBA cutouts for the page into **ONE single batch**
+via the native `generate_images({ items: [...] })` tool (or `tenet-media.mjs batch`), NEVER 1 by 1:
 
 ```bash
 node <skill>/scripts/tenet-media.mjs probe
-node <skill>/scripts/tenet-media.mjs still "<style preamble>\n\n<scene>" out/01-hero.png --ar 16:9 [--ref brand.png]
-node <skill>/scripts/tenet-media.mjs still "<style preamble>\n\n<isolated product>" out/01-product.png --ar 1:1 --transparent
-node <skill>/scripts/tenet-media.mjs batch out/stills.jsonl   # multiple stills in one GPU load
-node <skill>/scripts/tenet-media.mjs shot  "<camera move>" out/01-hero.png out/01.mp4 --dur 5 [--tail end.png] [--audio none]
-bash <skill>/scripts/encode.sh out/01.mp4 assets/01.mp4
-bash <skill>/scripts/encode.sh out/01.mp4 assets/01-m.mp4 mobile
+node <skill>/scripts/tenet-media.mjs batch out/stills.json
+# Only encode .mp4 if the user supplied their own footage:
+bash <skill>/scripts/encode.sh user-clip.mp4 assets/01.mp4
+bash <skill>/scripts/encode.sh user-clip.mp4 assets/01-m.mp4 mobile
 ```
 
 For interactive 3D hero or stage objects/scenes, build directly with
-**Three.js (WebGL)** (never invoke Sand3D or Blender MCP).
+**Three.js (WebGL)** (never invoke `gen-video`, Sand3D, or Blender MCP).
 
 Four things that decide whether this looks premium or generated:
 

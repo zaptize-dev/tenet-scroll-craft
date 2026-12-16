@@ -1,22 +1,21 @@
 # Assets
 
-Local GPU generation on TeneT Studio, then dense-GOP encoding for scrubbing.
-All of it via `scripts/tenet-media.mjs` and `scripts/encode.sh` (run heavy GPU jobs
-sequentially in foreground; never invoke multiple GPU generations in parallel).
+Local GPU image generation in ONE single batch on TeneT Studio, plus dense-GOP
+encoding when the user supplies their own video footage (`encode.sh`).
+Use the native `generate_images({ items: [...] })` tool or `scripts/tenet-media.mjs batch`:
 
 ```bash
 node <skill>/scripts/tenet-media.mjs probe
-node <skill>/scripts/tenet-media.mjs still "<prompt>" out/01.png --ar 16:9 [--ref brand.png] [--transparent]
-node <skill>/scripts/tenet-media.mjs batch out/stills.jsonl
-node <skill>/scripts/tenet-media.mjs shot  "<move>" out/01.png out/01.mp4 --dur 5 [--tail end.png] [--audio none]
-bash <skill>/scripts/encode.sh out/01.mp4 assets/01.mp4
-bash <skill>/scripts/encode.sh out/01.mp4 assets/01-m.mp4 mobile
+node <skill>/scripts/tenet-media.mjs batch out/stills.json
+# Only encode .mp4 when the user provides their own footage:
+bash <skill>/scripts/encode.sh user-clip.mp4 assets/01.mp4
+bash <skill>/scripts/encode.sh user-clip.mp4 assets/01-m.mp4 mobile
 ```
 
-Local defaults: `~/.local/bin/gen-image` (supports `--width`/`--height` in
-multiples of 32, `--ref` img2img, `--transparent` RGBA cutouts, and `--batch -`
-for single-load batch generation), `~/.local/bin/gen-video` (`2..30s`), and
-**Three.js (WebGL)** for interactive 3D hero/stage objects and scenes.
+Local defaults: `~/.local/bin/gen-image` via single-load `sd-server` (`--width`/`--height`
+multiples of 32, `--ref` img2img, `--transparent` RGBA cutouts, and `--batch -` for
+one-shot batch generation), and **Three.js (WebGL)** for interactive 3D hero/stage scenes.
+(`gen-video` GPU video generation has been removed from TeneT.)
 
 | `--ar` | Resolution (`gen-image`) | Orientation |
 |---|---|---|

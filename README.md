@@ -5,11 +5,10 @@ TeneT Studio adaptation of [`nateherkai/scroll-craft`](https://github.com/natehe
 ## What changed in the TeneT fork
 
 - **Standard TeneT Skill Layout:** lives under [`.opencode/skills/tenet-scroll-craft/`](.opencode/skills/tenet-scroll-craft/SKILL.md) with root [`package.json`](package.json) (`playwright-core`) so `/api/skills/import` installs dependencies automatically.
-- **Zero Cloud Dependencies (`tenet-media.mjs`):** replaces `kie.ai` with TeneT's local GPU pipeline:
-  - `still` / `batch` → `~/.local/bin/gen-image` (photoreal stills, `--ref` img2img, `--transparent` RGBA cutouts for layered heroes, and `--batch -` sequential GPU execution)
-  - `shot` → `~/.local/bin/gen-video` (`2..30s` first-frame camera shots with `--audio none` by default)
-  - `probe` → verifies `gen-image`, `gen-video`, and full `ffmpeg`
-  - `scripts/kie.mjs` stays as a thin backward-compatible wrapper delegating to `tenet-media.mjs`.
+- **Zero Cloud Dependencies (`tenet-media.mjs` / `generate_images`):** uses TeneT's local single-load Qwen-Image GPU pipeline + Three.js:
+  - `batch` / `still` → `~/.local/bin/gen-image` via single-load `sd-server` (photoreal stills, `--ref` img2img, `--transparent` RGBA cutouts for layered heroes, and `--batch -` in ONE GPU handoff)
+  - `probe` → verifies `gen-image` and full `ffmpeg`
+  - **Three.js (WebGL)** for interactive 3D stages; `encode.sh` remains available when the user supplies their own video footage.
 - **Auto-Detected Playwright & Chromium (`browser-env.mjs`):** resolves `playwright-core` from the build directory or skill package root, and finds both system browsers and `~/.cache/ms-playwright/chromium-*/chrome-linux64/chrome`.
 - **TeneT Project Isolation & 3D Serving:** `workspace.mjs` anchors builds to `<cwd>/scrollcraft` instead of walking up unrelated `.git` ancestors, and `serve.mjs` serves `.glb` and `.gltf` MIME types alongside `.mp4`, `.webp`, and `.avif`.
 
