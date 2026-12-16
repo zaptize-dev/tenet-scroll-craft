@@ -16,7 +16,7 @@ bash <skill>/scripts/encode.sh out/01.mp4 assets/01-m.mp4 mobile
 Local defaults: `~/.local/bin/gen-image` (supports `--width`/`--height` in
 multiples of 32, `--ref` img2img, `--transparent` RGBA cutouts, and `--batch -`
 for single-load batch generation), `~/.local/bin/gen-video` (`2..30s`), and
-`~/.local/bin/sand3d-3d` (CPU CAD/GLB 3D geometry for Three.js stages).
+**Three.js (WebGL)** for interactive 3D hero/stage objects and scenes.
 
 | `--ar` | Resolution (`gen-image`) | Orientation |
 |---|---|---|

@@ -120,13 +120,10 @@ function resolveLocalBin(name) {
 
 const genImage = resolveLocalBin("gen-image");
 const genVideo = resolveLocalBin("gen-video");
-const sand3d = resolveLocalBin("sand3d-3d");
 add("optional", "gen-image (local)", Boolean(genImage), genImage || "not installed",
   "Only needed to GENERATE stills/cutouts. Building from provided photos/footage needs no local GPU binary.");
 add("optional", "gen-video (local)", Boolean(genVideo), genVideo || "not installed",
   "Only needed to GENERATE video shots locally.");
-add("optional", "sand3d-3d (optional)", Boolean(sand3d), sand3d || "not installed",
-  "Optional CPU CAD/GLB 3D geometry generator.");
 
 // ----------------------------------------------------------- workspace ----
 let ws = null;

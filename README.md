@@ -8,7 +8,7 @@ TeneT Studio adaptation of [`nateherkai/scroll-craft`](https://github.com/natehe
 - **Zero Cloud Dependencies (`tenet-media.mjs`):** replaces `kie.ai` with TeneT's local GPU pipeline:
   - `still` / `batch` → `~/.local/bin/gen-image` (photoreal stills, `--ref` img2img, `--transparent` RGBA cutouts for layered heroes, and `--batch -` sequential GPU execution)
   - `shot` → `~/.local/bin/gen-video` (`2..30s` first-frame camera shots with `--audio none` by default)
-  - `probe` → verifies `gen-image`, `gen-video`, optional `sand3d-3d` (CPU GLB/CAD 3D), and full `ffmpeg`
+  - `probe` → verifies `gen-image`, `gen-video`, and full `ffmpeg`
   - `scripts/kie.mjs` stays as a thin backward-compatible wrapper delegating to `tenet-media.mjs`.
 - **Auto-Detected Playwright & Chromium (`browser-env.mjs`):** resolves `playwright-core` from the build directory or skill package root, and finds both system browsers and `~/.cache/ms-playwright/chromium-*/chrome-linux64/chrome`.
 - **TeneT Project Isolation & 3D Serving:** `workspace.mjs` anchors builds to `<cwd>/scrollcraft` instead of walking up unrelated `.git` ancestors, and `serve.mjs` serves `.glb` and `.gltf` MIME types alongside `.mp4`, `.webp`, and `.avif`.

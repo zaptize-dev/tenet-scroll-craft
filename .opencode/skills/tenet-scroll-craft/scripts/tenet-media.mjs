@@ -5,7 +5,7 @@
  * Replaces remote cloud generation with local TeneT Studio binaries:
  *   - ~/.local/bin/gen-image  (stills, img2img via --ref, RGBA cutouts via --transparent, --batch -)
  *   - ~/.local/bin/gen-video  (camera shots from head frame, 2..30s)
- *   - ~/.local/bin/sand3d-3d  (checked by probe for CPU/headless GLB/CAD geometry)
+ *   - ffmpeg (full build >200 filters for scrub encoding & contact sheets)
  *
  * COMMANDS
  *   still "<prompt>" <out.png> [--ar 16:9] [--width W --height H] [--ref a.png ...] [--transparent] [--steps N]
@@ -120,13 +120,11 @@ try {
   if (cmd === "probe") {
     const genImage = resolveLocalBin("gen-image");
     const genVideo = resolveLocalBin("gen-video");
-    const sand3d = resolveLocalBin("sand3d-3d");
     const ff = findFullFfmpeg();
 
     console.log("tenet-media probe:");
     console.log(`  gen-image : ${genImage || "MISSING"}`);
     console.log(`  gen-video : ${genVideo || "MISSING"}`);
-    console.log(`  sand3d-3d : ${sand3d || "not installed (optional for CAD/GLB 3D)"}`);
     console.log(`  ffmpeg    : ${ff.bin ? `${ff.bin} (${ff.filters} filters)` : "MISSING full build (>200 filters)"}`);
 
     if (!genImage || !genVideo || !ff.bin) {
