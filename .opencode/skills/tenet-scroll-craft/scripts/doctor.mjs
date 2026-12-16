@@ -12,16 +12,18 @@
  *     scale, fps, psnr and the webp muxer, then fails with "No option name
  *     near ..." or "Unable to choose an output format", both of which read as
  *     a mistake in your command rather than a missing feature.
- *   - no KIE_AI_API_KEY, which only matters if you are generating assets.
- *   - playwright-core resolving from the wrong directory. It is required from
- *     the BUILD folder, not from the skill.
+ *   - no local media generators (`gen-image` / `gen-video`), only matters if
+ *     you are generating assets rather than using provided photos/footage.
+ *   - playwright-core resolving from the wrong directory. Resolved from the build
+ *     folder first, falling back to the skill package root.
  */
 
 import fs from "node:fs";
+import os from "node:os";
 import path from "node:path";
 import { execFileSync } from "node:child_process";
-import { createRequire } from "node:module";
 import { fileURLToPath } from "node:url";
+import { findChromeBinary, loadPlaywrightChromium } from "./browser-env.mjs";
 import { paths } from "./workspace.mjs";
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
@@ -88,57 +90,43 @@ if (ffmpeg && filterCount > 200) {
 }
 
 // ---------------------------------------------------------- playwright ----
-let pw = false, pwWhere = "";
-try {
-  createRequire(path.join(process.cwd(), "package.json"))("playwright-core");
-  pw = true; pwWhere = "resolves from cwd";
-} catch {
-  try {
-    createRequire(path.join(HERE, "package.json"))("playwright-core");
-    pw = true; pwWhere = "resolves from the skill, but NOT from cwd";
-  } catch { pwWhere = "not installed"; }
-}
+const pwResolved = loadPlaywrightChromium();
+const pw = Boolean(pwResolved.chromium);
+const pwWhere = pwResolved.from === "cwd"
+  ? "resolves from cwd"
+  : pwResolved.from === "skill"
+    ? "resolves from skill package"
+    : "not installed";
 add("verify", "playwright-core", pw, pwWhere,
-  "Run `npm i playwright-core` inside the build folder. Only needed for the verification pass.");
+  "Run `npm install` at the tenet-scroll-craft root (or in the build folder). Only needed for the verification pass.");
 
-const chrome = [
-  process.env.SCROLLCRAFT_CHROME,
-  // Windows
-  "C:/Program Files/Google/Chrome/Application/chrome.exe",
-  "C:/Program Files (x86)/Google/Chrome/Application/chrome.exe",
-  "C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe",
-  "C:/Program Files/Microsoft/Edge/Application/msedge.exe",
-  process.env.LOCALAPPDATA && `${process.env.LOCALAPPDATA}/Google/Chrome/Application/chrome.exe`,
-  // macOS
-  "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome",
-  "/Applications/Chromium.app/Contents/MacOS/Chromium",
-  "/Applications/Microsoft Edge.app/Contents/MacOS/Microsoft Edge",
-  // Linux
-  "/usr/bin/google-chrome",
-  "/usr/bin/google-chrome-stable",
-  "/usr/bin/chromium",
-  "/usr/bin/chromium-browser",
-  "/snap/bin/chromium",
-].find((p) => p && fs.existsSync(p));
-add("verify", "Chrome", Boolean(chrome), chrome || "not found",
-  "Install Chrome, or set SCROLLCRAFT_CHROME to an executable.");
+const chrome = findChromeBinary();
+add("verify", "Chrome / Chromium", Boolean(chrome), chrome || "not found",
+  "Install Chrome/Chromium or Playwright Chromium, or set SCROLLCRAFT_CHROME to an executable.");
 
-// ------------------------------------------------------------- kie key ----
-function findKey() {
-  if (process.env.KIE_AI_API_KEY) return "env";
-  let dir = process.cwd();
-  for (let i = 0; i < 8; i++) {
-    const p = path.join(dir, ".env");
-    if (fs.existsSync(p) && /^\s*KIE_AI_API_KEY\s*=\s*\S+/m.test(fs.readFileSync(p, "utf8"))) return p;
-    const up = path.dirname(dir);
-    if (up === dir) break;
-    dir = up;
+// --------------------------------------------------------- tenet media ----
+function resolveLocalBin(name) {
+  const candidates = [
+    path.join(os.homedir(), ".local", "bin", name),
+    `/usr/local/bin/${name}`,
+    `/usr/bin/${name}`,
+  ];
+  for (const c of candidates) {
+    if (fs.existsSync(c)) return c;
   }
-  return null;
+  const found = run("which", [name]);
+  return found ? found.trim() : null;
 }
-const keyWhere = findKey();
-add("optional", "KIE_AI_API_KEY", Boolean(keyWhere), keyWhere || "not set",
-  "Only needed to GENERATE imagery. Building from your own photos and footage needs no key and no spend. Copy .env.example to .env to set one.");
+
+const genImage = resolveLocalBin("gen-image");
+const genVideo = resolveLocalBin("gen-video");
+const sand3d = resolveLocalBin("sand3d-3d");
+add("optional", "gen-image (local)", Boolean(genImage), genImage || "not installed",
+  "Only needed to GENERATE stills/cutouts. Building from provided photos/footage needs no local GPU binary.");
+add("optional", "gen-video (local)", Boolean(genVideo), genVideo || "not installed",
+  "Only needed to GENERATE video shots locally.");
+add("optional", "sand3d-3d (optional)", Boolean(sand3d), sand3d || "not installed",
+  "Optional CPU CAD/GLB 3D geometry generator.");
 
 // ----------------------------------------------------------- workspace ----
 let ws = null;
@@ -171,9 +159,9 @@ console.log(softFails.length
   ? `\u001b[33mReady, with ${softFails.length} optional item(s) missing (see above).\u001b[0m\n`
   : "\u001b[32mReady.\u001b[0m\n");
 
-if (process.argv.includes("--probe") && keyWhere) {
+if (process.argv.includes("--probe")) {
   const { execFileSync: x } = await import("node:child_process");
   try {
-    console.log("credit: " + x(process.execPath, [path.join(HERE, "kie.mjs"), "probe"], { encoding: "utf8" }).trim().replace(/^credit:\s*/, ""));
-  } catch (e) { console.log("balance probe failed: " + e.message); }
+    console.log(x(process.execPath, [path.join(HERE, "tenet-media.mjs"), "probe"], { encoding: "utf8" }).trim());
+  } catch (e) { console.log("media probe failed: " + e.message); }
 }

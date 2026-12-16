@@ -11,8 +11,8 @@
  *   2. .scrollcraft.json             nearest one walking up from cwd,
  *                                    { "workspace": "some/path" } relative to
  *                                    the file that declares it
- *   3. <project root>/scrollcraft    project root = nearest ancestor with .git,
- *                                    otherwise cwd
+ *   3. <cwd>/scrollcraft            always anchored to the active project dir
+ *                                    (never walks up to an unrelated parent .git)
  *
  * USAGE
  *   node scripts/workspace.mjs                 print the workspace path
@@ -60,9 +60,7 @@ export function resolveWorkspace(cwd = process.cwd()) {
     }
   }
 
-  const git = findUp(cwd, (d) => (fs.existsSync(path.join(d, ".git")) ? d : null));
-  const base = git ? git.hit : path.resolve(cwd);
-  return { root: path.join(base, "scrollcraft"), via: git ? "project root (.git)" : "cwd" };
+  return { root: path.join(path.resolve(cwd), "scrollcraft"), via: "cwd" };
 }
 
 export function paths(cwd = process.cwd()) {

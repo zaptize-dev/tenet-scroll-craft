@@ -1,41 +1,33 @@
 # Assets
 
-Generation through kie.ai, then encoding for scrubbing. All of it via
-`scripts/kie.mjs` and `scripts/encode.sh`.
+Local GPU generation on TeneT Studio, then dense-GOP encoding for scrubbing.
+All of it via `scripts/tenet-media.mjs` and `scripts/encode.sh` (run heavy GPU jobs
+sequentially in foreground; never invoke multiple GPU generations in parallel).
 
 ```bash
-node <skill>/scripts/kie.mjs probe                     # credit check first
-node <skill>/scripts/kie.mjs still "<prompt>" out/01.png --ar 16:9 [--ref brand.png]
-node <skill>/scripts/kie.mjs shot  "<move>"   out/01.png out/01.mp4 --dur 5 [--tail end.png]
-bash  <skill>/scripts/encode.sh out/01.mp4 assets/01.mp4
-bash  <skill>/scripts/encode.sh out/01.mp4 assets/01-m.mp4 mobile
+node <skill>/scripts/tenet-media.mjs probe
+node <skill>/scripts/tenet-media.mjs still "<prompt>" out/01.png --ar 16:9 [--ref brand.png] [--transparent]
+node <skill>/scripts/tenet-media.mjs batch out/stills.jsonl
+node <skill>/scripts/tenet-media.mjs shot  "<move>" out/01.png out/01.mp4 --dur 5 [--tail end.png] [--audio none]
+bash <skill>/scripts/encode.sh out/01.mp4 assets/01.mp4
+bash <skill>/scripts/encode.sh out/01.mp4 assets/01-m.mp4 mobile
 ```
 
-Models: `seedream/5-pro-text-to-image` (and `-image-to-image` when you pass
-`--ref`) for stills, `kling/v2-1-pro` for camera moves. `aspect_ratio`,
-`quality` and `output_format` are all required by seedream; omitting any one
-returns a bare "This field is required" that does not name the field.
+Local defaults: `~/.local/bin/gen-image` (supports `--width`/`--height` in
+multiples of 32, `--ref` img2img, `--transparent` RGBA cutouts, and `--batch -`
+for single-load batch generation), `~/.local/bin/gen-video` (`2..30s`), and
+`~/.local/bin/sand3d-3d` (CPU CAD/GLB 3D geometry for Three.js stages).
 
-**seedream rejects most aspect ratios, and does not say which it takes.** An
-unsupported value fails at `createTask` with `"This aspect_ratio is not within
-the range of allowed options"` and no list, which reads like a malformed request
-rather than a menu problem. Nothing is charged, so the cost is a wasted round
-trip and the time to work out that the string itself was fine.
-
-| `--ar` | Status | Returns |
+| `--ar` | Resolution (`gen-image`) | Orientation |
 |---|---|---|
-| `16:9` | works | 2736x1520 |
-| `9:16` | works | 1520x2736 |
-| `3:4` | works | 1776x2352 |
-| `4:5` | **rejected** | n/a |
+| `16:9` | `1344x768` | Widescreen desktop |
+| `9:16` | `768x1344` | Mobile portrait |
+| `3:4` | `896x1152` | Vertical card / rail |
+| `4:3` | `1152x896` | Classic editorial |
+| `1:1` | `1024x1024` | Square cutout / hero object |
 
-The returned pixel dimensions are near the ratio rather than exactly it, so
-derive layout from the file, not from the string you asked for. Treat the table
-as the verified set rather than as the whole allowed list: **use a value from it,
-and if you need another, send one throwaway call before writing a wave of
-prompts around it.** `4:5` is the one that catches people, because it is the
-standard portrait social ratio and every other generator takes it. `3:4` is the
-portrait to reach for here.
+Custom `--width W --height H` values are also accepted and aligned to multiples
+of 32. Derive responsive CSS layout from the actual image dimensions.
 
 ---
 

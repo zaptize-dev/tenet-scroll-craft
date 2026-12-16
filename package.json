@@ -1,0 +1,9 @@
+{
+  "name": "tenet-scroll-craft",
+  "private": true,
+  "type": "module",
+  "license": "MIT",
+  "dependencies": {
+    "playwright-core": "^1.52.0"
+  }
+}

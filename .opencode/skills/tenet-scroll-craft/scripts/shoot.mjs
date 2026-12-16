@@ -18,16 +18,11 @@
  */
 import fs from "node:fs";
 import path from "node:path";
-import { createRequire } from "node:module";
+import { findChromeBinary, loadPlaywrightChromium } from "./browser-env.mjs";
 
-// The skill lives outside the project it is building, so resolve playwright
-// from the BUILD project's node_modules (cwd), not from next to this file.
-// Run `npm i playwright-core` in the build project once.
-let chromium;
-try {
-  ({ chromium } = createRequire(path.join(process.cwd(), "package.json"))("playwright-core"));
-} catch {
-  console.error("playwright-core not found. Run this in the build project after:\n  npm i playwright-core");
+const { chromium } = loadPlaywrightChromium();
+if (!chromium) {
+  console.error("playwright-core not found (neither in cwd nor in the skill package).");
   process.exit(1);
 }
 
@@ -42,34 +37,20 @@ const W = parseInt(arg("--width", "1440"), 10);
 const H = parseInt(arg("--height", "900"), 10);
 const REDUCED = has("--reduced-motion");
 
-const CHROME = [
-  process.env.SCROLLCRAFT_CHROME,
-  // Windows
-  "C:/Program Files/Google/Chrome/Application/chrome.exe",
-  "C:/Program Files (x86)/Google/Chrome/Application/chrome.exe",
-  "C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe",
-  "C:/Program Files/Microsoft/Edge/Application/msedge.exe",
-  process.env.LOCALAPPDATA && `${process.env.LOCALAPPDATA}/Google/Chrome/Application/chrome.exe`,
-  // macOS
-  "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome",
-  "/Applications/Chromium.app/Contents/MacOS/Chromium",
-  "/Applications/Microsoft Edge.app/Contents/MacOS/Microsoft Edge",
-  // Linux
-  "/usr/bin/google-chrome",
-  "/usr/bin/google-chrome-stable",
-  "/usr/bin/chromium",
-  "/usr/bin/chromium-browser",
-  "/snap/bin/chromium",
-].find((p) => p && fs.existsSync(p));
+const CHROME = findChromeBinary();
 
 if (!CHROME) {
-  console.error("No installed Chrome found. Set SCROLLCRAFT_CHROME to its path.");
+  console.error("No Chrome/Chromium found. Set SCROLLCRAFT_CHROME to its path.");
   process.exit(1);
 }
 
 fs.mkdirSync(OUT, { recursive: true });
 
-const browser = await chromium.launch({ executablePath: CHROME, headless: true });
+const browser = await chromium.launch({
+  executablePath: CHROME,
+  headless: true,
+  args: ["--no-sandbox", "--disable-dev-shm-usage"],
+});
 const page = await browser.newPage({
   viewport: { width: W, height: H },
   deviceScaleFactor: 2,
@@ -638,7 +619,7 @@ const FFMPEG = [
           return fs.readdirSync(base).map((v) => path.join(base, v, "bin/ffmpeg.exe"));
         })
     : []),
-  "/usr/local/bin/ffmpeg", "/opt/homebrew/bin/ffmpeg", "ffmpeg",
+  "/usr/bin/ffmpeg", "/usr/local/bin/ffmpeg", "/opt/homebrew/bin/ffmpeg", "ffmpeg",
 ].find((p) => p && (p === "ffmpeg" || fs.existsSync(p)));
 
 if (FFMPEG) {

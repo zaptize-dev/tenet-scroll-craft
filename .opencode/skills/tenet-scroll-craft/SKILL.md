@@ -1,22 +1,24 @@
 ---
-name: scroll-craft
+name: tenet-scroll-craft
 description: >
-  Build premium scroll-driven landing pages for service, product, food, and
-  drink brands. Plan the visitor journey, page grammar, emotional peak, and
-  bespoke signature move. Create dimensional heroes with independent visual
-  planes, restrained motion, and separate mobile composition. Use supplied
-  photos and footage or generate photoreal assets through kie.ai, write semantic
-  HTML, and verify desktop, mobile, and reduced-motion scroll states visually.
-  Use for "scrollcraft", "scroll craft", "layered hero", "premium hero",
-  "cinematic hero", "scrollytelling", "scroll animation site", "a site where
-  scrolling plays a video", "Apple-style landing page", "3D scroll world",
-  "interactive landing page", "make my brand a scroll experience", "this looks
-  like a template", or requests for a distinctive website that feels like an
-  experience rather than a document.
+  Build premium scroll-driven landing pages and interactive 3D scrollytelling
+  experiences in TeneT Studio for brands, products, services, and creative
+  launches. Plan the visitor journey, page grammar, emotional peak, and bespoke
+  signature move. Create dimensional heroes with independent visual planes,
+  restrained motion, and separate mobile composition. Use supplied photos and
+  footage or generate photoreal stills, RGBA cutouts, scrubbable clips, and 3D
+  models locally via TeneT GPU tools (`gen-image`, `gen-video`, `sand3d-3d` +
+  Three.js), write semantic HTML, and verify desktop, mobile, and
+  reduced-motion scroll states visually with Playwright.
+  Use for "scrollcraft", "scroll craft", "tenet-scroll-craft", "layered hero",
+  "premium hero", "cinematic hero", "scrollytelling", "scroll animation site",
+  "Apple-style landing page", "3D scroll world", "interactive landing page",
+  "landing page cinematográfica", "site com animação no scroll", "experiência
+  scroll 3D", or "site interativo que anima ao rolar".
 allowed-tools: Bash, Read, Write, Edit, Glob, Grep, AskUserQuestion
 ---
 
-# scroll-craft
+# tenet-scroll-craft
 
 Scroll is the only input every visitor already knows how to use. This skill
 treats it as a timeline: the wheel is a scrubber, the page is a film with real
@@ -166,14 +168,15 @@ that reports a missing filter as a syntax error in your command:
 node <skill>/scripts/doctor.mjs
 ```
 
-It reports node, a full ffmpeg build, playwright and Chrome, the API key, and
-the resolved workspace. Required failures exit non-zero. Say plainly which items
-are missing rather than working around them silently.
+It reports node, a full ffmpeg build, playwright-core and Chrome/Chromium, local
+TeneT media generators, and the resolved workspace. Required failures exit
+non-zero. Say plainly which items are missing rather than working around them
+silently.
 
 ### The workspace
 
-Builds and the fingerprint registry live in one directory, and **it is resolved,
-never assumed**:
+Builds and the fingerprint registry live in one directory inside the current
+project, and **it is resolved, never assumed**:
 
 ```bash
 node <skill>/scripts/workspace.mjs --ensure     # prints it, creates it, seeds the registry
@@ -183,8 +186,7 @@ Resolution order, first hit wins:
 
 1. `SCROLLCRAFT_HOME`
 2. the nearest `.scrollcraft.json` walking up from the cwd, `{ "workspace": "..." }`
-3. `<project root>/scrollcraft`, where the project root is the nearest ancestor
-   holding a `.git`
+3. `<cwd>/scrollcraft` (anchored to the active project folder; never escapes up to an unrelated parent `.git`)
 
 So a build folder is `<workspace>/builds/<name>/` and the registry is
 `<workspace>/FINGERPRINTS.md`. The registry starts **empty**: the gate exists to
@@ -193,17 +195,22 @@ stop you repeating yourself, so your first build has nothing to clear.
 If you already keep builds somewhere else, drop a `.scrollcraft.json` at your
 project root pointing at it and nothing moves.
 
-### The rest
+### TeneT local pipeline & brand assets
 
-1. `KIE_AI_API_KEY`, **only if you are generating assets.** A build from the
-   user's own photos and footage needs no key and no spend, and that is a
-   first-class route, not a fallback. Confirm balance with
-   `node <skill>/scripts/kie.mjs probe`. A still costs cents and a 5s clip costs
-   more; a six-act page with two clips is a small spend, not a large one.
-2. A brand kit if one exists (colours, logo, type, existing product shots). If
-   the brand has a folder in this repo, read it before generating anything, and
+1. **100% local generation (no cloud keys, no per-call credits):** when generating
+   assets instead of using user-supplied photos/footage, confirm tools with
+   `node <skill>/scripts/tenet-media.mjs probe`. Stills/cutouts run locally via
+   `~/.local/bin/gen-image`, camera clips via `~/.local/bin/gen-video`, and
+   procedural/CAD 3D GLB assets via `~/.local/bin/sand3d-3d` (with Three.js for
+   interactive WebGL stages). Never invoke Blender MCP. Building from the user's
+   own photos and footage remains a first-class route.
+2. **A brand kit if one exists** (colours, logo, type, existing product shots). If
+   the brand has a folder in this project, read it before generating anything, and
    obey its hard rules. A brand that forbids invented numbers means no stat
    counters, however good they look.
+3. **User language:** write interview questions, HTML copy, microcopy, and the
+   delivery summary in the user's language (for example, Brazilian Portuguese when
+   requested in Portuguese).
 
 Copy `engine/scrollcraft.js` and `engine/scrollcraft.css` into the build folder.
 Never edit the engine per-project; it is the mechanism. Theme it with tokens and
@@ -308,25 +315,34 @@ Checks before you build:
 - The act count and total length do not land in the 6-to-7 acts at 13.6-13.8vh
   band that all four prior builds hit. That band is a fingerprint dimension now.
 
-## Step 3: Generate the assets
+## Step 3: Generate the assets locally
 
-Full pipeline, prompt scaffolds and model notes: [references/assets.md](references/assets.md).
-
-Short version:
+Pipeline guide, prompt scaffolds, and encoding notes: [references/assets.md](references/assets.md).
+Use `scripts/tenet-media.mjs` (local TeneT GPU binaries — run one heavy GPU job
+at a time in foreground, never background/parallel GPU commands):
 
 ```bash
-node <skill>/scripts/kie.mjs still "<style preamble>\n\n<scene>" out/01-hero.png --ar 16:9 [--ref brand-can.png]
-node <skill>/scripts/kie.mjs shot  "<camera move>" out/01-hero.png out/01.mp4 --dur 5
-bash  <skill>/scripts/encode.sh out/01.mp4 assets/01.mp4
-bash  <skill>/scripts/encode.sh out/01.mp4 assets/01-m.mp4 mobile
+node <skill>/scripts/tenet-media.mjs probe
+node <skill>/scripts/tenet-media.mjs still "<style preamble>\n\n<scene>" out/01-hero.png --ar 16:9 [--ref brand.png]
+node <skill>/scripts/tenet-media.mjs still "<style preamble>\n\n<isolated product>" out/01-product.png --ar 1:1 --transparent
+node <skill>/scripts/tenet-media.mjs batch out/stills.jsonl   # multiple stills in one GPU load
+node <skill>/scripts/tenet-media.mjs shot  "<camera move>" out/01-hero.png out/01.mp4 --dur 5 [--tail end.png] [--audio none]
+bash <skill>/scripts/encode.sh out/01.mp4 assets/01.mp4
+bash <skill>/scripts/encode.sh out/01.mp4 assets/01-m.mp4 mobile
 ```
+
+For CAD/mechanical/architectural 3D hero or stage objects alongside Three.js,
+generate clean `.glb` geometry with `~/.local/bin/sand3d-3d` (always check with
+`eval` before integrating). Never install or call Blender MCP.
 
 Four things that decide whether this looks premium or generated:
 
 - **One style preamble, reused verbatim in every prompt.** This is what makes
   six separate images look like one shoot. Write it once, never paraphrase it.
-- **Look at every asset before you use it.** Read the PNG. Generation is cheap
-  and rerolling is cheaper than shipping a bad frame.
+- **Inspect every generated asset (`view_image`) before using it.** Rerolling a
+  still locally is fast and far better than shipping a weak frame.
+- **Use `--transparent` for hero foreground/subject planes** so layered depth
+  comes from real RGBA alpha cutouts rather than rectangular boxes.
 - **Encode for scrubbing, not playback.** `encode.sh` sets a dense GOP because
   seeking walks from the previous keyframe. A normal web encode plays perfectly
   and scrubs like mud.
@@ -372,8 +388,13 @@ Not optional, and not "it should work." A scroll page has no single state:
 every position is a different frame, and the failures live between the two you
 happened to look at. Full procedure: [references/verify.md](references/verify.md).
 
+`playwright-core` resolves automatically from the `tenet-scroll-craft` package
+(no per-project `npm i` needed). Never inspect via `file://` — always serve via
+`serve.mjs` on a safe preview port in `4100–4999` (never `3080, 3443, 8090,
+8091, 8888`), pass `--lan` if the user will preview over LAN, and shut down
+temporary servers or stop once done:
+
 ```bash
-cd <build project> && npm i playwright-core     # once
 node <skill>/scripts/serve.mjs --root . --port 4500 &
 node <skill>/scripts/shoot.mjs --url http://localhost:4500 --out lab/shots
 node <skill>/scripts/shoot.mjs --url http://localhost:4500 --out lab/mobile --width 390 --height 844
@@ -383,11 +404,11 @@ node <skill>/scripts/shoot.mjs --url http://localhost:4500 --out lab/reduced --r
 The harness walks each act at six positions, waits for the scrub video to
 actually settle, and reports **dead scroll**, **cues that never reach full
 opacity**, and **contrast measured on the composited page at the brightest
-frame under each line**. It writes a contact sheet.
+frame under each line**. It writes a contact sheet (`lab/shots/sheet.png`).
 
-Then do the part the harness cannot: **read `sheet.png`.** It proves a clip
-advances; it cannot tell you the composition is good, the motion is smooth, or
-the page means anything. Also tab through for focus order.
+Then do the part the harness cannot: **inspect `sheet.png` via `view_image`.**
+It proves a clip advances; it cannot tell you the composition is good, the motion
+is smooth, or the page means anything. Also tab through for focus order.
 
 **Then run the feel check** ([references/feel.md §6](references/feel.md)). Scroll
 the page cold, write one word per act for what you felt, and only then open
