@@ -319,7 +319,11 @@ Checks before you build:
 
 Pipeline guide, prompt scaffolds, and encoding notes: [references/assets.md](references/assets.md).
 Use `scripts/tenet-media.mjs` (local TeneT GPU binaries — run one heavy GPU job
-at a time in foreground, never background/parallel GPU commands):
+at a time in foreground, never background/parallel GPU commands). When running
+inside a multi-agent TeneT team, respect specialist permissions cleanly:
+- **`@arte` (`image` permission):** writes/generates stills & RGBA cutouts via `tenet-media.mjs still`/`batch` or `~/.local/bin/gen-image`, inspects with `view_image`.
+- **`@video` (`video` permission):** generates camera shots via `tenet-media.mjs shot` or `~/.local/bin/gen-video --audio none`, encodes scrub clips via `bash <skill>/scripts/encode.sh`, inspects frames with `view_image`.
+- **`@dev` (`shell` permission):** integrates those generated assets into HTML/CSS/JS (+ Three.js if requested), runs `shoot.mjs` and `serve.mjs --lan`. NEVER fabricate requested photos or camera-move clips via Python/Pillow/Canvas scripts.
 
 ```bash
 node <skill>/scripts/tenet-media.mjs probe
